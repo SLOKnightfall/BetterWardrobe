@@ -333,7 +333,7 @@ local function AddAdditional(parent, index, data, itemID)
 	elseif index == 6 then 
 		spellID = data[1]
 		profession = data[2]
-		link = GetSpellLink(spellID)
+		link = C_Spell.GetSpellLink(spellID)
 		local spellinfo = C_Spell and C_Spell.GetSpellInfo(spellID)
 		local name, rank, icon, castTime, minRange, maxRange, spellId = spellinfo.name, spellinfo.iconID, spellinfo.originalIconID, spellinfo.castTime, spellinfo.minRange, spellinfo.maxRange, spellinfo.spellID
 		--local id, name, points = GetAchievementInfo(sourceName)

@@ -1317,7 +1317,7 @@ local function UpdateOutfit(slot, type, appearance)
 	local option = 0
 
 	if slot == Enum.TransmogOutfitSlot.WeaponMainHand or slot == Enum.TransmogOutfitSlot.WeaponOffHand then
-		local spec = GetSpecializationInfo(GetSpecialization())
+		local spec = C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())
 	
 		if (categoryID >= 12 and categoryID <= 17 ) or  categoryID == 28 then
 			option = Enum.TransmogOutfitSlotOption.OneHandedWeapon
@@ -1478,8 +1478,8 @@ end
 --Function for creating a link in chat for sharing a set as an outfit.
 local function LinkSetInChat(itemTransmogInfoList)
   local hyperlink = C_TransmogCollection.GetCustomSetHyperlinkFromItemTransmogInfoList(itemTransmogInfoList)
-  if not ChatEdit_InsertLink(hyperlink) then
-    ChatFrame_OpenChat(hyperlink);
+  if not ChatFrameUtil.InsertLink(hyperlink) then
+    ChatFrameUtil.OpenChat(hyperlink);
   end
 end
 
@@ -2036,7 +2036,7 @@ do
 	local DYNAMIC_EVENTS = {
 		"VIEWED_TRANSMOG_OUTFIT_CHANGED",
 		"VIEWED_TRANSMOG_OUTFIT_SLOT_REFRESH",
-		"VIEWED_TRANSMOG_OUTFIT_SLOT_WEAPON_OPTION_CHANGED",
+		"VIEWED_TRANSMOG_OUTFIT_SLOT_OPTION_CHANGED",
 	};
 
 	local function GetOrCreateBadge(slotFrame)
@@ -2053,11 +2053,11 @@ do
 
 	local function GetSlotAltAppearanceData(slotFrame)
 		local slotData = slotFrame.slotData;
-		if not slotData or not slotData.transmogLocation or not slotData.currentWeaponOptionInfo then
+		if not slotData or not slotData.transmogLocation or not slotData.currentOptionInfo then
 			return nil;
 		end
 
-		local outfitSlotInfo = C_TransmogOutfitInfo.GetViewedOutfitSlotInfo(slotData.transmogLocation:GetSlot(), slotData.transmogLocation:GetType(), slotData.currentWeaponOptionInfo.weaponOption);
+		local outfitSlotInfo = C_TransmogOutfitInfo.GetViewedOutfitSlotInfo(slotData.transmogLocation:GetSlot(), slotData.transmogLocation:GetType(), slotData.currentOptionInfo.type);
 		local transmogID = outfitSlotInfo and outfitSlotInfo.transmogID;
 		if not transmogID or transmogID == Constants.Transmog.NoTransmogID then
 			return nil;

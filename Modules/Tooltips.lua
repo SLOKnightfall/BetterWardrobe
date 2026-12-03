@@ -5,6 +5,8 @@ local L = LibStub("AceLocale-3.0"):GetLocale(addonName)
 local LAT = LibStub("LibArmorToken-1.0")
 local LAI = LibStub("LibAppropriateItems-1.0")
 
+local issecretvalue = issecretvalue or function() return false end
+
 local collectedAppearances = {}
 
 local weaponSlots = {"INVTYPE_2HWEAPON", "INVTYPE_WEAPON", "INVTYPE_WEAPONMAINHAND", "INVTYPE_RANGED", "INVTYPE_RANGEDRIGHT", "INVTYPE_THROWN",}
@@ -148,7 +150,7 @@ preview:Hide()
 preview:RegisterEvent("PLAYER_REGEN_DISABLED")
 
 preview:SetScript("OnEvent", function(self, event, ...)
-	if event == PLAYER_REGEN_DISABLED then  
+	if event == "PLAYER_REGEN_DISABLED" then  
 		ClearOverrideBindings(self) 
 	end
 end)
@@ -201,7 +203,12 @@ local function GetOutermostShownTooltip(tooltipWithShoppingList, towardLeft)
 		if shoppingTooltip:IsShown() then
 			local edge = towardLeft and shoppingTooltip:GetLeft() or shoppingTooltip:GetRight()
 			local outerEdge = outermost and (towardLeft and outermost:GetLeft() or outermost:GetRight())
-			if edge and (not outermost or (towardLeft and edge < outerEdge) or (not towardLeft and edge > outerEdge)) then
+			if edge and (issecretvalue(edge) or (outerEdge and issecretvalue(outerEdge))) then
+				--Can't compare secret edges; Blizzard puts the last one outermost on the left, the first on the right.
+				if towardLeft or not outermost then
+					outermost = shoppingTooltip
+				end
+			elseif edge and (not outermost or (towardLeft and edge < outerEdge) or (not towardLeft and edge > outerEdge)) then
 				outermost = shoppingTooltip
 			end
 		end
@@ -213,6 +220,16 @@ function preview:SetAnchor(tooltip, parent)
 	local leftPos = self.parent:GetLeft()  or 0;
 	local rightPos = self.parent:GetRight()  or 0;
 
+	local x,y = parent:GetCenter();
+
+	--Tooltip geometry can be secret (e.g. world quest rewards), use the cursor instead.
+	if issecretvalue(leftPos) or issecretvalue(rightPos) or (y and issecretvalue(y)) then
+		local scale = UIParent:GetEffectiveScale()
+		x, y = GetCursorPosition()
+		x, y = x / scale, y / scale
+		leftPos, rightPos = x, x
+	end
+
 	local rightDist = 0;
 	local screenWidth = GetScreenWidth();
 	rightDist = screenWidth - rightPos;
@@ -220,7 +237,6 @@ function preview:SetAnchor(tooltip, parent)
 
 	local anchor = addon.db.profile.TooltipPreview_Anchor
 	local relativeAnchor
-	local x,y = parent:GetCenter();
 	local yShift = y / GetScreenHeight() > 0.5
 	local xShift
 
@@ -246,8 +262,10 @@ local anchorFrame =	TooltipComparisonManager.anchorFrame
 		relativeAnchor = (xShift and "LEFT") or "RIGHT"
 		if TooltipComparisonManager.anchorFrame and TooltipComparisonManager.anchorFrame.IsEmbedded then
 			local primaryAnchor,_,primaryRelativeAnchor = primaryTooltip:GetPoint(2)
-			anchor = ((xShift or primaryAnchor and primaryAnchor == "LEFT") and "LEFT" ) or "RIGHT"
-			relativeAnchor = ((xShift or primaryRelativeAnchor and primaryRelativeAnchor == "RIGHT") and "RIGHT" ) or "LEFT"
+			if not (primaryAnchor and issecretvalue(primaryAnchor)) then
+				anchor = ((xShift or primaryAnchor and primaryAnchor == "LEFT") and "LEFT" ) or "RIGHT"
+				relativeAnchor = ((xShift or primaryRelativeAnchor and primaryRelativeAnchor == "RIGHT") and "RIGHT" ) or "LEFT"
+			end
 		end
 
 		anchor = "TOP"..anchor
@@ -268,7 +286,9 @@ local function addLine(tooltip, text)
 end
 
 local function addDivider()
-	GameTooltip:AddTexture("Interface\\DialogFrame\\UI-DialogBox-Divider.blp",{width = GameTooltip:GetWidth() + 25, height = 15})
+	local width = GameTooltip:GetWidth()
+	width = issecretvalue(width) and 250 or width + 25
+	GameTooltip:AddTexture("Interface\\DialogFrame\\UI-DialogBox-Divider.blp", {width = width, height = 15})
 end
 
 function preview:GetSlotFacing(slot)
@@ -370,8 +390,9 @@ function preview:ShowPreview(itemLink, parent)
 	local tooltipData = tooltip:GetPrimaryTooltipData();
 	if tooltipData then
 		for i, lineData in ipairs(tooltipData.lines) do
-			local text = lineData.leftText or " "
-			local text_lower = string.lower(lineData.leftText or " " )
+			local leftText = lineData.leftText
+			local text = leftText and not issecretvalue(leftText) and leftText or " "
+			local text_lower = string.lower(text)
 
 			if string.find(text_lower, string.lower(TRANSMOGRIFY_TOOLTIP_APPEARANCE_KNOWN)) or
 				string.find(text_lower, "item id") then
@@ -449,7 +470,7 @@ function preview:ShowPreview(itemLink, parent)
 				addHeader = true
 				--addLine(self, L["HEADERTEXT"])
 				addLine(GameTooltip, " ")
-				GameTooltip:AddTexture("Interface\\DialogFrame\\UI-DialogBox-Divider.blp", {width = GameTooltip:GetWidth() + 25, height = 15})
+				addDivider()
 			end
 
 			addDoubleLine (GameTooltip,"|cff87aaff"..L["-Appearance in %d Collection List-"]:format(count), " ")
@@ -463,7 +484,7 @@ function preview:ShowPreview(itemLink, parent)
 				--addLine(self, L["HEADERTEXT"])
 				addLine(GameTooltip, " ")
 				
-				GameTooltip:AddTexture("Interface\\DialogFrame\\UI-DialogBox-Divider.blp", {width = GameTooltip:GetWidth() + 25, height = 15})
+				addDivider()
 				--GameTooltip:AddTexture("Interface\\QUESTFRAME\\UI-HorizontalBreak.blp",{width = self:GetWidth()-10, height = 15})
 			end
 
@@ -501,7 +522,7 @@ function preview:ShowPreview(itemLink, parent)
 				addHeader = true
 				--addLine(self, L["HEADERTEXT"])
 				addLine(GameTooltip, " ")
-				GameTooltip:AddTexture("Interface\\DialogFrame\\UI-DialogBox-Divider.blp", {width = GameTooltip:GetWidth() + 25, height = 15})
+				addDivider()
 			end
 
 			addDoubleLine (GameTooltip,"|cffffd100"..L["Part of Extra Set:"], " ")
@@ -535,7 +556,7 @@ function preview:ShowPreview(itemLink, parent)
 		if addHeader then
 			--addLine(self, L["HEADERTEXT"])
 			addLine(GameTooltip, " ")
-			GameTooltip:AddTexture("Interface\\DialogFrame\\UI-DialogBox-Divider.blp", {width = GameTooltip:GetWidth() + 25, height = 15})
+			addDivider()
 		end
 
 		--GameTooltip:Show()

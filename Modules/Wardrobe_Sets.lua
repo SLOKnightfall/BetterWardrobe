@@ -936,8 +936,8 @@ function BetterWardrobeSetsCollectionMixin:LinkSet(setID)
 
 	local hyperlink = C_TransmogCollection.GetCustomSetHyperlinkFromItemTransmogInfoList(itemTransmogInfoList)
 	
-	if not ChatEdit_InsertLink(hyperlink) then
-		ChatFrame_OpenChat(hyperlink)
+	if not ChatFrameUtil.InsertLink(hyperlink) then
+		ChatFrameUtil.OpenChat(hyperlink)
 	end
 end
 

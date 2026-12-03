@@ -14,7 +14,7 @@ local function UpdateOutfit(slot, type, appearance)
 	local option = 0
 
 	if slot == Enum.TransmogOutfitSlot.WeaponMainHand or slot == Enum.TransmogOutfitSlot.WeaponOffHand then
-		local spec = GetSpecializationInfo(GetSpecialization())
+		local spec = C_SpecializationInfo.GetSpecializationInfo(C_SpecializationInfo.GetSpecialization())
 
 		if (categoryID >= 12 and categoryID <= 17 ) or  categoryID == 28 then
 			option = Enum.TransmogOutfitSlotOption.OneHandedWeapon
@@ -119,17 +119,17 @@ local function AddSlotAppearances(slotID, categoryID, transmogLocation)
 end
 
 
---"Enabled" in GetWeaponOptionsForSlot means the class/spec CAN use that handedness, not that it matches what's equipped -- use the equipped option instead.
+--"Enabled" in GetOptionsForSlot means the class/spec CAN use that handedness, not that it matches what's equipped -- use the equipped option instead.
 local function GetDefaultWeaponOption(slot)
 	local equippedOption = C_TransmogOutfitInfo.GetEquippedSlotOptionFromTransmogSlot(slot)
 	if equippedOption then return equippedOption end
 
-	local weaponOptions, artifactOptions = C_TransmogOutfitInfo.GetWeaponOptionsForSlot(slot)
+	local weaponOptions, artifactOptions = C_TransmogOutfitInfo.GetOptionsForSlot(slot)
 	for _, optionInfo in ipairs(weaponOptions or {}) do
-		if optionInfo.enabled then return optionInfo.weaponOption end
+		if optionInfo.enabled then return optionInfo.type end
 	end
 	for _, optionInfo in ipairs(artifactOptions or {}) do
-		if optionInfo.enabled then return optionInfo.weaponOption end
+		if optionInfo.enabled then return optionInfo.type end
 	end
 	return Enum.TransmogOutfitSlotOption.None
 end
@@ -164,7 +164,7 @@ function BW_RandomizeButtonMixin:BuildAppearanceList()
 
 			if isWeaponSlot then
 				--GetViewedOutfitSlotInfo/GetCollectionInfoForSlotAndOption key off the slot's viewed weapon option, set here.
-				C_TransmogOutfitInfo.SetViewedWeaponOptionForSlot(slot, weaponOption)
+				C_TransmogOutfitInfo.SetViewedOptionForSlot(slot, weaponOption)
 			end
 
 			local outfitSlotInfo = C_TransmogOutfitInfo.GetViewedOutfitSlotInfo(slot, transmogType, weaponOption)
